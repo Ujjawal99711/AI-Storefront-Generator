@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/* SuperProfile-inspired tokens (see docs/design-direction.md) */
+:root {
+  --brand: #0059ff;
+  --brand-hover: #004ad6;
+  --brand-deep: #0a14c8;
+  --brand-sky: #c2d1ed;
+  --brand-tint: #eef3ff;
+  --bg: #f7f9fa;
+  --surface: #ffffff;
+  --ink: #0e1c29;
+  --muted: #5b6573;
+  --line: #e4e8ee;
+  --cta-store: #0f0f0f;
+  --ok: #0f7b4a;
+  --warn-bg: #fff6e5;
+  --warn-ink: #7a4b00;
+  --danger: #c4312b;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-sky: var(--brand-sky);
+  --color-brand-tint: var(--brand-tint);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-cta: var(--cta-store);
+  --color-ok: var(--ok);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-hind), var(--font-inter), system-ui, sans-serif;
+  --font-ui: var(--font-inter), system-ui, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.hero-gradient {
+  background: linear-gradient(180deg, var(--brand-deep) 0%, #2f5bf0 45%, #8fb0ee 80%, var(--brand-sky) 100%);
+}
+
+.cover-gradient {
+  background:
+    radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, var(--brand-deep) 0%, #2f5bf0 55%, #8fb0ee 100%);
+}
+
+/* Editable fields look like the page, with a subtle affordance */
+.editable {
+  width: 100%;
+  background: transparent;
+  border-radius: 10px;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  border: 1px dashed transparent;
+  padding: 2px 6px;
+  margin: -3px -7px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.edit-mode .editable {
+  border-color: #c9d6f5;
+}
+.editable:hover {
+  background: rgba(0, 89, 255, 0.04);
+}
+.editable:focus {
+  border-style: solid;
+  border-color: var(--brand);
+  background: #fff;
+}
+
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #eef1f5 0px, #f8f9fb 120px, #eef1f5 240px);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rise { animation: rise 0.35s ease-out both; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.9s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .skeleton, .spin { animation: none; }
+}
