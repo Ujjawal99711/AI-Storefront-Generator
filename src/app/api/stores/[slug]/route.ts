@@ -30,6 +30,7 @@ export async function PUT(req: Request, ctx: RouteContext<"/api/stores/[slug]">)
         handle: store.content.creator.handle,
         followers: store.content.creator.followers,
         link: store.content.creator.link,
+        avatar_url: store.content.creator.avatar_url ?? null,
       },
     };
     await saveStore(slug, content, parsed.data.publish);

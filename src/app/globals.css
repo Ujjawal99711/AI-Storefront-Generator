@@ -61,7 +61,9 @@ body {
     linear-gradient(180deg, var(--brand-deep) 0%, #2f5bf0 55%, #8fb0ee 100%);
 }
 
-/* Editable fields look like the page, with a subtle affordance */
+/* Editable fields look like the page, with a subtle affordance.
+   In the components layer so Tailwind utilities (e.g. pr-24 next to a button) still win. */
+@layer components {
 .editable {
   width: 100%;
   background: transparent;
@@ -69,21 +71,19 @@ body {
   outline: none;
   resize: none;
   overflow: hidden;
-  border: 1px dashed transparent;
+  /* No outline at rest, so the editor looks like the real page. */
+  border: 1px solid transparent;
   padding: 2px 6px;
   margin: -3px -7px;
   transition: border-color 0.15s, background 0.15s;
 }
-.edit-mode .editable {
-  border-color: #c9d6f5;
-}
 .editable:hover {
-  background: rgba(0, 89, 255, 0.04);
+  background: rgba(0, 89, 255, 0.05);
 }
 .editable:focus {
-  border-style: solid;
   border-color: var(--brand);
   background: #fff;
+}
 }
 
 @keyframes shimmer {

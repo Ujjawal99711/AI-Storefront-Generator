@@ -107,6 +107,7 @@ export async function generateStore(ctx: CreatorContext): Promise<StoreContent> 
       handle: ctx.handle,
       followers: ctx.followers,
       link: ctx.link,
+      avatar_url: ctx.avatar ?? null,
     },
     bio: value.bio,
     products,

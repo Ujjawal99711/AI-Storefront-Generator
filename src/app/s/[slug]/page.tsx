@@ -19,8 +19,19 @@ export async function generateMetadata({ params }: PageProps<"/s/[slug]">): Prom
   return {
     title,
     description,
-    openGraph: { title, description, type: "website", url: `/s/${slug}` },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      url: `/s/${slug}`,
+      ...(c.creator.avatar_url ? { images: [{ url: c.creator.avatar_url, alt: c.creator.display_name }] } : {}),
+    },
+    twitter: {
+      card: c.creator.avatar_url ? "summary" : "summary_large_image",
+      title,
+      description,
+      ...(c.creator.avatar_url ? { images: [c.creator.avatar_url] } : {}),
+    },
   };
 }
 

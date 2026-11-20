@@ -1,4 +1,5 @@
 import "server-only";
+import { saveAvatarFromUrl } from "./avatar";
 
 export type ProfileTier = "rich" | "partial" | "none";
 export type ProfileReason =
@@ -20,6 +21,8 @@ export type ProfileResult = {
     followers: number | null;
     category: string | null;
     link: string | null;
+    /** Our own permanent copy of the Instagram profile photo (null if unavailable). */
+    avatar: string | null;
     captions: string[];
     postCount: number;
   } | null;
@@ -34,6 +37,8 @@ type ApifyItem = {
   followersCount?: number;
   businessCategoryName?: string | null;
   externalUrl?: string | null;
+  profilePicUrl?: string | null;
+  profilePicUrlHD?: string | null;
   private?: boolean;
   error?: string;
   errorDescription?: string;
@@ -81,12 +86,16 @@ export async function fetchInstagramProfile(handle: string): Promise<ProfileResu
     .slice(0, 12)
     .map((c) => c.slice(0, 380));
 
+  // Instagram's image links expire within days, so copy the photo now. Never blocks the flow.
+  const avatar = await saveAvatarFromUrl(item.profilePicUrlHD || item.profilePicUrl || null, handle);
+
   const profile = {
     name: item.fullName?.trim() || null,
     bio: item.biography?.trim() || null,
     followers: typeof item.followersCount === "number" ? item.followersCount : null,
     category: item.businessCategoryName ?? null,
     link: item.externalUrl ?? null,
+    avatar,
     captions,
     postCount: item.latestPosts?.length ?? 0,
   };

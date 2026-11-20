@@ -93,9 +93,7 @@ export default function Storefront({
       {/* Cover + identity */}
       <div className="cover-gradient relative h-36 rounded-b-[32px] sm:rounded-[32px]" />
       <div className="relative z-10 -mt-12 flex flex-col items-center px-5 text-center">
-        <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-brand text-3xl font-semibold text-white shadow-md">
-          {initials(c.creator.display_name || "S")}
-        </div>
+        <Avatar name={c.creator.display_name || "S"} src={c.creator.avatar_url ?? null} />
         {isEdit ? (
           <EditText
             label="Name"
@@ -399,6 +397,32 @@ function ProductCard({
         </div>
       )}
     </article>
+  );
+}
+
+/** Instagram profile photo when we have one; initials if there's none or it fails to load. */
+function Avatar({ name, src }: { name: string; src: string | null }) {
+  const [failed, setFailed] = useState(false);
+  const ring = "h-24 w-24 rounded-full border-4 border-white shadow-md";
+  if (src && !failed) {
+    return (
+      // A plain <img>: the file is already small and served from our own storage, no optimisation needed.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt={name}
+        width={96}
+        height={96}
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className={`${ring} bg-brand-tint object-cover`}
+      />
+    );
+  }
+  return (
+    <div className={`${ring} flex items-center justify-center bg-brand text-3xl font-semibold text-white`}>
+      {initials(name)}
+    </div>
   );
 }
 

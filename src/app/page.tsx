@@ -11,9 +11,6 @@ export default function Home() {
         <PrototypeBadge />
       </header>
       <CreateFlow />
-      <footer className="mt-auto pt-10 text-center font-ui text-xs text-muted">
-        A prototype for SuperProfile · Built with GPT-6 Luna, Apify and Supabase
-      </footer>
     </main>
   );
 }

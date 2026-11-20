@@ -4,6 +4,7 @@ import { generateStore, UnusableInputError } from "@/lib/generate";
 import { checkDescription } from "@/lib/input-check";
 import { normalizeHandle } from "@/lib/instagram";
 import { rateLimited, tooMany } from "@/lib/rate-limit";
+import { isOurAvatar } from "@/lib/avatar";
 import { LLMError } from "@/lib/llm";
 import type { CreatorContext } from "@/lib/schema";
 
@@ -20,6 +21,8 @@ const Body = z.object({
       category: z.string().max(80).nullable(),
       // Only http(s) links; anything else (e.g. javascript:) is dropped.
       link: z.string().max(300).nullable().transform((v) => (v && /^https?:\/\//i.test(v) ? v : null)),
+      // Only our own stored copy is accepted; any other URL is dropped.
+      avatar: z.string().max(400).nullable().optional().transform((v) => (isOurAvatar(v) ? v : null)),
       captions: z.array(z.string().max(400)).max(12),
     })
     .optional()
@@ -62,6 +65,7 @@ export async function POST(req: Request) {
     followers: profile?.followers ?? null,
     category: profile?.category ?? null,
     link: profile?.link ?? null,
+    avatar: profile?.avatar ?? null,
     captions: tier === "rich" ? profile?.captions ?? [] : [],
     creator_description: b.description.trim() || null,
     existing_product: existing || null,

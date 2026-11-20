@@ -69,6 +69,8 @@ export type StoreContent = {
     handle: string | null;
     followers: number | null;
     link: string | null;
+    /** Permanent copy of the Instagram profile photo; older stores don't have it. */
+    avatar_url?: string | null;
   };
   bio: Bio;
   products: Product[];
@@ -88,6 +90,7 @@ export const EditedContentSchema = z.object({
     handle: z.string().max(40).nullable(),
     followers: z.number().int().nonnegative().nullable(),
     link: z.string().max(300).nullable(),
+    avatar_url: z.string().max(400).nullable().optional(),
   }),
   bio: z.object({ headline: z.string().max(120), body: z.string().max(600) }),
   products: z
@@ -119,6 +122,7 @@ export const CreatorContextSchema = z.object({
   followers: z.number().int().nonnegative().nullable().default(null),
   category: z.string().max(80).nullable().default(null),
   link: z.string().max(300).nullable().default(null),
+  avatar: z.string().max(400).nullable().default(null),
   captions: z.array(z.string().max(400)).max(12).default([]),
   creator_description: z.string().max(600).nullable().default(null),
   existing_product: z.string().max(300).nullable().default(null),

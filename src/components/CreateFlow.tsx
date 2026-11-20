@@ -426,9 +426,14 @@ function FoundChip({ ig, dark = false }: { ig: ProfileResult; dark?: boolean }) 
   const meta = [formatFollowers(p.followers), p.category].filter(Boolean).join(" · ");
   return (
     <div className={`inline-flex items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-4 font-ui ${dark ? "bg-white/15" : "bg-brand-tint"}`}>
-      <span className={`flex h-8 w-8 items-center justify-center rounded-full text-[12px] font-semibold ${dark ? "bg-white text-brand" : "bg-brand text-white"}`}>
-        {initials}
-      </span>
+      {p.avatar ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={p.avatar} alt="" width={32} height={32} referrerPolicy="no-referrer" className="h-8 w-8 rounded-full object-cover" />
+      ) : (
+        <span className={`flex h-8 w-8 items-center justify-center rounded-full text-[12px] font-semibold ${dark ? "bg-white text-brand" : "bg-brand text-white"}`}>
+          {initials}
+        </span>
+      )}
       <span className="text-[13px] leading-tight">
         <span className="font-semibold">{p.name ?? `@${ig.handle}`}</span>
         {meta && <span className={`block ${dark ? "text-white/80" : "text-muted"}`}>{meta}</span>}
