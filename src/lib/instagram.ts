@@ -1,5 +1,6 @@
 import "server-only";
 import { saveAvatarFromUrl } from "./avatar";
+import type { TopPost } from "./schema";
 
 export type ProfileTier = "rich" | "partial" | "none";
 export type ProfileReason =
@@ -23,6 +24,11 @@ export type ProfileResult = {
     link: string | null;
     /** Our own permanent copy of the Instagram profile photo (null if unavailable). */
     avatar: string | null;
+    /** Trust signals shown on the store, straight from Instagram. */
+    verified: boolean;
+    avgLikes: number | null;
+    avgComments: number | null;
+    topPosts: TopPost[];
     captions: string[];
     postCount: number;
   } | null;
@@ -40,10 +46,53 @@ type ApifyItem = {
   profilePicUrl?: string | null;
   profilePicUrlHD?: string | null;
   private?: boolean;
+  verified?: boolean;
   error?: string;
   errorDescription?: string;
-  latestPosts?: { caption?: string | null }[];
+  latestPosts?: ApifyPost[];
 };
+
+type ApifyPost = {
+  caption?: string | null;
+  likesCount?: number | null;
+  commentsCount?: number | null;
+  type?: string | null;
+  displayUrl?: string | null;
+  url?: string | null;
+  shortCode?: string | null;
+};
+
+/** Average likes and comments per post. Posts with hidden like counts (null or negative) are skipped. */
+function engagement(posts: ApifyPost[]) {
+  const likes = posts.map((p) => p.likesCount).filter((n): n is number => typeof n === "number" && n >= 0);
+  const comments = posts.map((p) => p.commentsCount).filter((n): n is number => typeof n === "number" && n >= 0);
+  const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+  return { avgLikes: avg(likes), avgComments: avg(comments) };
+}
+
+/** The creator's 3 most-engaged recent posts, with images copied to our storage (Instagram links expire). */
+async function topPosts(posts: ApifyPost[], handle: string): Promise<TopPost[]> {
+  const candidates = posts
+    .filter((p) => p.displayUrl && (p.url || p.shortCode))
+    .map((p) => ({ p, score: Math.max(p.likesCount ?? 0, 0) + Math.max(p.commentsCount ?? 0, 0) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+  const saved = await Promise.all(
+    candidates.map(async ({ p }) => {
+      // Post images are larger than profile photos, so they get more time (downloads run in parallel).
+      const image = await saveAvatarFromUrl(p.displayUrl ?? null, `${handle}-post`, 12_000);
+      if (!image) return null;
+      const url = p.url && /^https:\/\/(www\.)?instagram\.com\//i.test(p.url) ? p.url : `https://www.instagram.com/p/${p.shortCode}/`;
+      return {
+        image,
+        url,
+        is_video: /video|reel|clip/i.test(p.type ?? ""),
+        likes: typeof p.likesCount === "number" && p.likesCount >= 0 ? p.likesCount : null,
+      };
+    }),
+  );
+  return saved.filter((x): x is TopPost => x !== null);
+}
 
 const APIFY_URL =
   "https://api.apify.com/v2/acts/apify~instagram-profile-scraper/run-sync-get-dataset-items";
@@ -86,8 +135,13 @@ export async function fetchInstagramProfile(handle: string): Promise<ProfileResu
     .slice(0, 12)
     .map((c) => c.slice(0, 380));
 
-  // Instagram's image links expire within days, so copy the photo now. Never blocks the flow.
-  const avatar = await saveAvatarFromUrl(item.profilePicUrlHD || item.profilePicUrl || null, handle);
+  // Instagram's image links expire within days, so copy the photo and top posts now. Never blocks the flow.
+  const posts = item.latestPosts ?? [];
+  const [avatar, top] = await Promise.all([
+    saveAvatarFromUrl(item.profilePicUrlHD || item.profilePicUrl || null, handle),
+    topPosts(posts, handle),
+  ]);
+  const { avgLikes, avgComments } = engagement(posts);
 
   const profile = {
     name: item.fullName?.trim() || null,
@@ -96,6 +150,10 @@ export async function fetchInstagramProfile(handle: string): Promise<ProfileResu
     category: item.businessCategoryName ?? null,
     link: item.externalUrl ?? null,
     avatar,
+    verified: item.verified === true,
+    avgLikes,
+    avgComments,
+    topPosts: top,
     captions,
     postCount: item.latestPosts?.length ?? 0,
   };

@@ -23,6 +23,16 @@ const Body = z.object({
       link: z.string().max(300).nullable().transform((v) => (v && /^https?:\/\//i.test(v) ? v : null)),
       // Only our own stored copy is accepted; any other URL is dropped.
       avatar: z.string().max(400).nullable().optional().transform((v) => (isOurAvatar(v) ? v : null)),
+      verified: z.boolean().optional().default(false),
+      avgLikes: z.number().int().nonnegative().nullable().optional().default(null),
+      avgComments: z.number().int().nonnegative().nullable().optional().default(null),
+      // Only posts whose image is in our storage and whose link is on instagram.com are kept.
+      topPosts: z
+        .array(z.object({ image: z.string().max(400), url: z.string().max(300), is_video: z.boolean(), likes: z.number().int().nonnegative().nullable() }))
+        .max(3)
+        .optional()
+        .default([])
+        .transform((ps) => ps.filter((p) => isOurAvatar(p.image) && /^https:\/\/(www\.)?instagram\.com\//i.test(p.url))),
       captions: z.array(z.string().max(400)).max(12),
     })
     .optional()
@@ -66,6 +76,10 @@ export async function POST(req: Request) {
     category: profile?.category ?? null,
     link: profile?.link ?? null,
     avatar: profile?.avatar ?? null,
+    verified: profile?.verified ?? false,
+    avg_likes: profile?.avgLikes ?? null,
+    avg_comments: profile?.avgComments ?? null,
+    top_posts: profile?.topPosts ?? [],
     captions: tier === "rich" ? profile?.captions ?? [] : [],
     creator_description: b.description.trim() || null,
     existing_product: existing || null,

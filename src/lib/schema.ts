@@ -28,6 +28,15 @@ export const CTAS = ["Get it now", "Book a call", "Join now", "Reserve a seat"] 
 export const PRICE_MIN = 49;
 export const PRICE_MAX = 200000;
 
+/** One of the creator's best recent Instagram posts, image copied to our storage. */
+export const TopPostSchema = z.object({
+  image: z.string().max(400),
+  url: z.string().max(300),
+  is_video: z.boolean(),
+  likes: z.number().int().nonnegative().nullable(),
+});
+export type TopPost = z.infer<typeof TopPostSchema>;
+
 export const ProductSchema = z.object({
   id: z.string().min(1).max(20),
   format: z.enum(FORMATS),
@@ -71,6 +80,11 @@ export type StoreContent = {
     link: string | null;
     /** Permanent copy of the Instagram profile photo; older stores don't have it. */
     avatar_url?: string | null;
+    /** Trust signals from Instagram (absent on older stores and description-only stores). */
+    verified?: boolean;
+    avg_likes?: number | null;
+    avg_comments?: number | null;
+    top_posts?: TopPost[];
   };
   bio: Bio;
   products: Product[];
@@ -91,6 +105,10 @@ export const EditedContentSchema = z.object({
     followers: z.number().int().nonnegative().nullable(),
     link: z.string().max(300).nullable(),
     avatar_url: z.string().max(400).nullable().optional(),
+    verified: z.boolean().optional(),
+    avg_likes: z.number().int().nonnegative().nullable().optional(),
+    avg_comments: z.number().int().nonnegative().nullable().optional(),
+    top_posts: z.array(TopPostSchema).max(3).optional(),
   }),
   bio: z.object({ headline: z.string().max(120), body: z.string().max(600) }),
   products: z
@@ -123,6 +141,10 @@ export const CreatorContextSchema = z.object({
   category: z.string().max(80).nullable().default(null),
   link: z.string().max(300).nullable().default(null),
   avatar: z.string().max(400).nullable().default(null),
+  verified: z.boolean().default(false),
+  avg_likes: z.number().int().nonnegative().nullable().default(null),
+  avg_comments: z.number().int().nonnegative().nullable().default(null),
+  top_posts: z.array(TopPostSchema).max(3).default([]),
   captions: z.array(z.string().max(400)).max(12).default([]),
   creator_description: z.string().max(600).nullable().default(null),
   existing_product: z.string().max(300).nullable().default(null),

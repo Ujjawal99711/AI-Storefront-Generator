@@ -22,13 +22,13 @@ export function isOurAvatar(url: unknown): url is string {
  * Downloads an image (the Instagram profile photo) and stores a permanent copy.
  * Returns the public URL, or null on any problem: the store then shows initials instead.
  */
-export async function saveAvatarFromUrl(sourceUrl: string | null, handle: string): Promise<string | null> {
+export async function saveAvatarFromUrl(sourceUrl: string | null, handle: string, timeoutMs = 5000): Promise<string | null> {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   const prefix = avatarPrefix();
   if (!sourceUrl || !base || !key || !prefix || !/^https:\/\//i.test(sourceUrl)) return null;
   try {
-    const img = await fetch(sourceUrl, { signal: AbortSignal.timeout(5000), cache: "no-store" });
+    const img = await fetch(sourceUrl, { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
     const type = (img.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
     if (!img.ok || !TYPES[type]) return null;
     const declared = Number(img.headers.get("content-length") ?? 0);
@@ -47,7 +47,7 @@ export async function saveAvatarFromUrl(sourceUrl: string | null, handle: string
         "Cache-Control": "31536000",
       },
       body: bytes,
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
     });
     if (!up.ok) {

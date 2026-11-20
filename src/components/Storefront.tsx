@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FORMAT_LABEL, type Product, type StoreContent } from "@/lib/schema";
+import { FORMAT_LABEL, type Product, type StoreContent, type TopPost } from "@/lib/schema";
 import { RefreshIcon, Spinner } from "./ui";
 
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -104,7 +104,15 @@ export default function Storefront({
             className="mt-3 text-center text-[24px] font-semibold leading-tight"
           />
         ) : (
-          <h1 className="mt-3 text-[24px] font-semibold leading-tight">{c.creator.display_name}</h1>
+          <h1 className="mt-3 text-[24px] font-semibold leading-tight">
+            {c.creator.display_name}
+            {c.creator.verified && <VerifiedTick />}
+          </h1>
+        )}
+        {isEdit && c.creator.verified && (
+          <p className="mt-1 inline-flex items-center gap-1 font-ui text-[12px] font-medium text-brand">
+            <VerifiedTick small /> Verified on Instagram
+          </p>
         )}
         {isEdit ? (
           <EditText
@@ -118,6 +126,7 @@ export default function Storefront({
         ) : (
           <p className="mt-1 font-ui text-[15px] text-muted">{c.creator.tagline}</p>
         )}
+        <TrustStrip creator={c.creator} />
         {(c.creator.handle || c.creator.link) && (
           <div className="mt-3 flex items-center gap-2">
             {c.creator.handle && (
@@ -173,6 +182,8 @@ export default function Storefront({
           </>
         )}
       </section>
+
+      <RecentWork posts={c.creator.top_posts ?? []} />
 
       {/* Products */}
       <section className="mt-6 space-y-4 px-4">
@@ -397,6 +408,134 @@ function ProductCard({
         </div>
       )}
     </article>
+  );
+}
+
+/** 24,300 → "24.3K", 1,250,000 → "1.2M". Always rounds down, never inflates. */
+function compact(n: number) {
+  const fmt = (v: number, unit: string) => `${Math.floor(v * 10) / 10}`.replace(/\.0$/, "") + unit;
+  if (n >= 1_000_000) return fmt(n / 1_000_000, "M");
+  if (n >= 1_000) return fmt(n / 1_000, "K");
+  return n.toLocaleString("en-IN");
+}
+
+function VerifiedTick({ small = false }: { small?: boolean }) {
+  const size = small ? 14 : 20;
+  return (
+    <svg
+      role="img"
+      aria-label="Verified on Instagram"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      className={`inline-block text-brand ${small ? "" : "ml-1.5 -mt-1 align-middle"}`}
+    >
+      <path
+        fill="currentColor"
+        d="M12 1.5l2.5 1.9 3.1-.3 1.2 2.9 2.9 1.2-.3 3.1L23.3 12l-1.9 2.5.3 3.1-2.9 1.2-1.2 2.9-3.1-.3L12 23.3l-2.5-1.9-3.1.3-1.2-2.9-2.9-1.2.3-3.1L.7 12l1.9-2.5-.3-3.1 2.9-1.2 1.2-2.9 3.1.3z"
+      />
+      <path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Followers, average likes and comments, straight from Instagram. Only what we actually have is shown. */
+function TrustStrip({ creator }: { creator: StoreContent["creator"] }) {
+  const chips: { icon: ReactNode; text: string }[] = [];
+  if (typeof creator.followers === "number")
+    chips.push({ icon: <UsersIcon />, text: `${compact(creator.followers)} ${creator.followers === 1 ? "follower" : "followers"}` });
+  if (typeof creator.avg_likes === "number") chips.push({ icon: <HeartIcon />, text: `Avg ${compact(creator.avg_likes)} likes` });
+  if (typeof creator.avg_comments === "number")
+    chips.push({ icon: <CommentIcon />, text: `${compact(creator.avg_comments)} comments / post` });
+  if (chips.length === 0) return null;
+  return (
+    <div className="mt-3 flex flex-wrap justify-center gap-2">
+      {chips.map((c) => (
+        <span key={c.text} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-ui text-[13px] font-medium text-ink">
+          {c.icon}
+          {c.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The creator's best recent Instagram posts; each opens the real post. A tile that fails to load is dropped. */
+function RecentWork({ posts }: { posts: TopPost[] }) {
+  const [broken, setBroken] = useState<string[]>([]);
+  const visible = posts.filter((p) => !broken.includes(p.image));
+  if (visible.length === 0) return null;
+  return (
+    <section className="mt-6 px-4">
+      <h2 className="px-1 font-ui text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Recent work</h2>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {visible.map((p) => (
+          <a
+            key={p.image}
+            href={p.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open post on Instagram${p.likes !== null ? `, ${p.likes} likes` : ""}`}
+            className="relative block aspect-square overflow-hidden rounded-2xl bg-brand-tint"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={p.image}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setBroken((b) => [...b, p.image])}
+              className="h-full w-full object-cover"
+            />
+            {p.is_video && (
+              <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white">
+                <PlayIcon />
+              </span>
+            )}
+            {p.likes !== null && (
+              <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 font-ui text-[11px] font-semibold text-white">
+                <HeartIcon small /> {compact(p.likes)}
+              </span>
+            )}
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function UsersIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+      <path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5" />
+    </svg>
+  );
+}
+
+function HeartIcon({ small = false }: { small?: boolean }) {
+  const s = small ? 11 : 15;
+  return (
+    <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden>
+      <path d="M12 20s-7.5-4.6-9.2-9.3C1.6 7.3 4 4 7.4 4c2 0 3.6 1.1 4.6 2.7C13 5.1 14.6 4 16.6 4 20 4 22.4 7.3 21.2 10.7 19.5 15.4 12 20 12 20z" />
+    </svg>
+  );
+}
+
+function CommentIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+      <path d="M20 12a8 8 0 0 1-11.8 7L4 20l1-4A8 8 0 1 1 20 12z" />
+    </svg>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M7 4.5v15l13-7.5z" />
+    </svg>
   );
 }
 

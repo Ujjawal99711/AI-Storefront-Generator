@@ -31,6 +31,11 @@ export async function PUT(req: Request, ctx: RouteContext<"/api/stores/[slug]">)
         followers: store.content.creator.followers,
         link: store.content.creator.link,
         avatar_url: store.content.creator.avatar_url ?? null,
+        // Trust signals come from Instagram only; the editor can't change them.
+        verified: store.content.creator.verified ?? false,
+        avg_likes: store.content.creator.avg_likes ?? null,
+        avg_comments: store.content.creator.avg_comments ?? null,
+        top_posts: store.content.creator.top_posts ?? [],
       },
     };
     await saveStore(slug, content, parsed.data.publish);
