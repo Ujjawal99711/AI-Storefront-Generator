@@ -2,7 +2,7 @@
 
 Turns a creator's **Instagram handle** or a **one-line description** into a ready-to-share, mobile-first storefront in about a minute: a bio and 2–4 product ideas, each priced in INR with a reason for the price. The creator can edit everything, regenerate one part or the whole store, and publish to a public link.
 
-Built as a take-home for SuperProfile's PM (AI-native, 0→1) role. The design is inspired, but this is **not an official product**.
+Built as a take-home PM Project (AI-native, 0→1) role. The design is inspired, but this is **not an official product**.
 
 - **Product spec:** [docs/PRD.md](docs/PRD.md)
 - **Input and fallback flow:** [docs/input-flow.md](docs/input-flow.md)
